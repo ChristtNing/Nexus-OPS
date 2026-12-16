@@ -1,0 +1,231 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny everything not explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null
+        && request.auth.uid != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(data) {
+      return isVerifiedUser() && data.ownerId == request.auth.uid;
+    }
+
+    function hasValidBaseTimestampsOnCreate(data) {
+      return data.createdAt == request.time && data.updatedAt == request.time;
+    }
+
+    function hasImmutableBaseOnUpdate(inc, ex) {
+      return inc.ownerId == ex.ownerId
+        && inc.createdAt == ex.createdAt
+        && inc.updatedAt == request.time;
+    }
+
+    function isValidDateStr(v) {
+      return v is string && v.size() == 10 && v.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isNonNegNumber(v) {
+      return (v is int || v is float) && v >= 0;
+    }
+
+    // --- Validation Blueprints (Synchronized with firebase-blueprint.json) ---
+
+    function isValidIdea(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'note', 'source', 'sourceUrl', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'note', 'source', 'sourceUrl', 'status', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.note is string && data.note.size() <= 8000
+        && data.source is string && data.source.size() <= 100
+        && data.sourceUrl is string && data.sourceUrl.size() <= 1000
+        && data.status in ['pending', 'doing', 'done']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScheduleItem(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'date', 'time', 'platform', 'kind', 'status', 'note', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'date', 'time', 'platform', 'kind', 'status', 'note', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isValidDateStr(data.date)
+        && data.time is string && data.time.size() <= 10
+        && data.platform is string && data.platform.size() <= 60
+        && data.kind in ['content', 'event']
+        && data.status in ['idea', 'draft', 'scheduled', 'published']
+        && data.note is string && data.note.size() <= 4000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOutputArtifact(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'platform', 'skillKey', 'content', 'sourceTopic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'platform', 'skillKey', 'content', 'sourceTopic', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.platform is string && data.platform.size() <= 60
+        && data.skillKey is string && data.skillKey.size() <= 80
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 30000
+        && data.sourceTopic is string && data.sourceTopic.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPersonaProfile(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'identity', 'audience', 'style', 'platforms', 'preferences', 'memory', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'identity', 'audience', 'style', 'platforms', 'preferences', 'memory', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.identity is string && data.identity.size() <= 8000
+        && data.audience is string && data.audience.size() <= 8000
+        && data.style is string && data.style.size() <= 8000
+        && data.platforms is string && data.platforms.size() <= 8000
+        && data.preferences is string && data.preferences.size() <= 8000
+        && data.memory is string && data.memory.size() <= 8000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidManagedAccount(data) {
+      return data.keys().hasAll(['ownerId', 'platform', 'handle', 'profileUrl', 'followers', 'postsCount', 'avgViews', 'avgEngagements', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'platform', 'handle', 'profileUrl', 'followers', 'postsCount', 'avgViews', 'avgEngagements', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 60
+        && data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 120
+        && data.profileUrl is string && data.profileUrl.size() <= 500
+        && isNonNegNumber(data.followers)
+        && isNonNegNumber(data.postsCount)
+        && isNonNegNumber(data.avgViews)
+        && isNonNegNumber(data.avgEngagements)
+        && data.notes is string && data.notes.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomRssSource(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'url', 'region', 'category', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'url', 'region', 'category', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.url is string && data.url.size() >= 8 && data.url.size() <= 1000 && data.url.matches('^https?://.+')
+        && data.region in ['domestic', 'overseas']
+        && data.category is string && data.category.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPerformanceLog(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'platform', 'publishedDate', 'views', 'likes', 'comments', 'saves', 'shares', 'conversions', 'spend', 'revenue', 'postUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'platform', 'publishedDate', 'views', 'likes', 'comments', 'saves', 'shares', 'conversions', 'spend', 'revenue', 'postUrl', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 60
+        && isValidDateStr(data.publishedDate)
+        && isNonNegNumber(data.views)
+        && isNonNegNumber(data.likes)
+        && isNonNegNumber(data.comments)
+        && isNonNegNumber(data.saves)
+        && isNonNegNumber(data.shares)
+        && isNonNegNumber(data.conversions)
+        && isNonNegNumber(data.spend)
+        && isNonNegNumber(data.revenue)
+        && data.postUrl is string && data.postUrl.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /ideas/{ideaId} {
+      allow get: if isVerifiedUser() && isValidId(ideaId) && isOwner(existing());
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(ideaId) && isValidIdea(incoming()) && hasValidBaseTimestampsOnCreate(incoming());
+      allow update: if isVerifiedUser() && isValidId(ideaId) && isValidIdea(incoming()) && isOwner(existing()) && hasImmutableBaseOnUpdate(incoming(), existing()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'note', 'source', 'sourceUrl', 'status', 'updatedAt'])
+      );
+      allow delete: if isVerifiedUser() && isValidId(ideaId) && isOwner(existing());
+    }
+
+    match /schedule/{scheduleId} {
+      allow get: if isVerifiedUser() && isValidId(scheduleId) && isOwner(existing());
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(scheduleId) && isValidScheduleItem(incoming()) && hasValidBaseTimestampsOnCreate(incoming());
+      allow update: if isVerifiedUser() && isValidId(scheduleId) && isValidScheduleItem(incoming()) && isOwner(existing()) && hasImmutableBaseOnUpdate(incoming(), existing()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'time', 'platform', 'kind', 'status', 'note', 'updatedAt'])
+      );
+      allow delete: if isVerifiedUser() && isValidId(scheduleId) && isOwner(existing());
+    }
+
+    match /outputs/{outputId} {
+      allow get: if isVerifiedUser() && isValidId(outputId) && isOwner(existing());
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(outputId) && isValidOutputArtifact(incoming()) && hasValidBaseTimestampsOnCreate(incoming());
+      allow update: if isVerifiedUser() && isValidId(outputId) && isValidOutputArtifact(incoming()) && isOwner(existing()) && hasImmutableBaseOnUpdate(incoming(), existing()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'platform', 'content', 'updatedAt'])
+      );
+      allow delete: if isVerifiedUser() && isValidId(outputId) && isOwner(existing());
+    }
+
+    match /personas/{personaId} {
+      allow get: if isVerifiedUser() && isValidId(personaId) && isOwner(existing());
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(personaId) && isValidPersonaProfile(incoming()) && hasValidBaseTimestampsOnCreate(incoming());
+      allow update: if isVerifiedUser() && isValidId(personaId) && isValidPersonaProfile(incoming()) && isOwner(existing()) && hasImmutableBaseOnUpdate(incoming(), existing()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'identity', 'audience', 'style', 'platforms', 'preferences', 'memory', 'updatedAt'])
+      );
+      allow delete: if isVerifiedUser() && isValidId(personaId) && isOwner(existing());
+    }
+
+    match /accounts/{accountId} {
+      allow get: if isVerifiedUser() && isValidId(accountId) && isOwner(existing());
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(accountId) && isValidManagedAccount(incoming()) && hasValidBaseTimestampsOnCreate(incoming());
+      allow update: if isVerifiedUser() && isValidId(accountId) && isValidManagedAccount(incoming()) && isOwner(existing()) && hasImmutableBaseOnUpdate(incoming(), existing()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['platform', 'handle', 'profileUrl', 'followers', 'postsCount', 'avgViews', 'avgEngagements', 'notes', 'updatedAt'])
+      );
+      allow delete: if isVerifiedUser() && isValidId(accountId) && isOwner(existing());
+    }
+
+    match /rss_sources/{sourceId} {
+      allow get: if isVerifiedUser() && isValidId(sourceId) && isOwner(existing());
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(sourceId) && isValidCustomRssSource(incoming()) && hasValidBaseTimestampsOnCreate(incoming());
+      allow update: if isVerifiedUser() && isValidId(sourceId) && isValidCustomRssSource(incoming()) && isOwner(existing()) && hasImmutableBaseOnUpdate(incoming(), existing()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'url', 'region', 'category', 'updatedAt'])
+      );
+      allow delete: if isVerifiedUser() && isValidId(sourceId) && isOwner(existing());
+    }
+
+    match /performance_logs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && isOwner(existing());
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(logId) && isValidPerformanceLog(incoming()) && hasValidBaseTimestampsOnCreate(incoming());
+      allow update: if isVerifiedUser() && isValidId(logId) && isValidPerformanceLog(incoming()) && isOwner(existing()) && hasImmutableBaseOnUpdate(incoming(), existing()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'platform', 'publishedDate', 'views', 'likes', 'comments', 'saves', 'shares', 'conversions', 'spend', 'revenue', 'postUrl', 'updatedAt'])
+      );
+      allow delete: if isVerifiedUser() && isValidId(logId) && isOwner(existing());
+    }
+  }
+}

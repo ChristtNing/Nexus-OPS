@@ -1,0 +1,159 @@
+{
+  "entities": {
+    "Idea": {
+      "title": "Idea",
+      "description": "An operations content topic or hotspot saved to the user's Kanban board.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "note": { "type": "string", "maxLength": 8000 },
+        "source": { "type": "string", "maxLength": 100 },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "doing", "done"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "note", "source", "sourceUrl", "status", "createdAt", "updatedAt"]
+    },
+    "ScheduleItem": {
+      "title": "ScheduleItem",
+      "description": "A scheduled content publication or marketing campaign event on the content calendar.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "time": { "type": "string", "maxLength": 10 },
+        "platform": { "type": "string", "maxLength": 60 },
+        "kind": { "type": "string", "enum": ["content", "event"] },
+        "status": { "type": "string", "enum": ["idea", "draft", "scheduled", "published"] },
+        "note": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "date", "time", "platform", "kind", "status", "note", "createdAt", "updatedAt"]
+    },
+    "OutputArtifact": {
+      "title": "OutputArtifact",
+      "description": "A generated or edited content draft, viral breakdown, or multi-platform copy package.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "platform": { "type": "string", "maxLength": 60 },
+        "skillKey": { "type": "string", "maxLength": 80 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 30000 },
+        "sourceTopic": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "platform", "skillKey", "content", "sourceTopic", "createdAt", "updatedAt"]
+    },
+    "PersonaProfile": {
+      "title": "PersonaProfile",
+      "description": "An Easel 6-file creator/brand persona profile (identity, audience, style, platforms, preferences, memory).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "identity": { "type": "string", "maxLength": 8000 },
+        "audience": { "type": "string", "maxLength": 8000 },
+        "style": { "type": "string", "maxLength": 8000 },
+        "platforms": { "type": "string", "maxLength": 8000 },
+        "preferences": { "type": "string", "maxLength": 8000 },
+        "memory": { "type": "string", "maxLength": 8000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "identity", "audience", "style", "platforms", "preferences", "memory", "createdAt", "updatedAt"]
+    },
+    "ManagedAccount": {
+      "title": "ManagedAccount",
+      "description": "A social media account tracked in the operations matrix with real operator-logged metrics.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "platform": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "handle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "profileUrl": { "type": "string", "maxLength": 500 },
+        "followers": { "type": "number" },
+        "postsCount": { "type": "number" },
+        "avgViews": { "type": "number" },
+        "avgEngagements": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "platform", "handle", "profileUrl", "followers", "postsCount", "avgViews", "avgEngagements", "notes", "createdAt", "updatedAt"]
+    },
+    "CustomRssSource": {
+      "title": "CustomRssSource",
+      "description": "A user-configured custom RSS or Atom feed monitored in the Hotspot Radar.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "url": { "type": "string", "minLength": 8, "maxLength": 1000 },
+        "region": { "type": "string", "enum": ["domestic", "overseas"] },
+        "category": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "url", "region", "category", "createdAt", "updatedAt"]
+    },
+    "PerformanceLog": {
+      "title": "PerformanceLog",
+      "description": "An actual post-publication performance record logged by the operator for review and ROI calculation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "platform": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "publishedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "views": { "type": "number" },
+        "likes": { "type": "number" },
+        "comments": { "type": "number" },
+        "saves": { "type": "number" },
+        "shares": { "type": "number" },
+        "conversions": { "type": "number" },
+        "spend": { "type": "number" },
+        "revenue": { "type": "number" },
+        "postUrl": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "platform", "publishedDate", "views", "likes", "comments", "saves", "shares", "conversions", "spend", "revenue", "postUrl", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/ideas/{ideaId}": {
+      "schema": { "$ref": "#/entities/Idea" },
+      "description": "User-owned content ideas Kanban collection."
+    },
+    "/schedule/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ScheduleItem" },
+      "description": "User-owned content calendar and campaign schedule items."
+    },
+    "/outputs/{outputId}": {
+      "schema": { "$ref": "#/entities/OutputArtifact" },
+      "description": "User-owned generated content drafts, breakdowns, and platform copy."
+    },
+    "/personas/{personaId}": {
+      "schema": { "$ref": "#/entities/PersonaProfile" },
+      "description": "User-owned Easel 6-file creator/brand persona profiles."
+    },
+    "/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/ManagedAccount" },
+      "description": "User-owned multi-platform social account matrix."
+    },
+    "/rss_sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/CustomRssSource" },
+      "description": "User-owned custom RSS/Atom feed sources for trend monitoring."
+    },
+    "/performance_logs/{logId}": {
+      "schema": { "$ref": "#/entities/PerformanceLog" },
+      "description": "User-owned post performance records for engagement and ROI analysis."
+    }
+  }
+}

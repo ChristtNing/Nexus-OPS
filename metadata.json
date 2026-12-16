@@ -1,0 +1,6 @@
+{
+  "name": "Easel Ops · 全域运营增效工作台",
+  "description": "基于 ZJU-REAL/Easel 开源项目深度重构与扩展的公网运营增效平台：涵盖 24+ 海内外实时社媒热点雷达与关键词搜索、选题看板、内容日历、爆款拆解、全链路技能中心、多平台一键改写发布与账号画像复盘，零幻觉可溯源。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
